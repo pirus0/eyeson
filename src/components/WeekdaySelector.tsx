@@ -2,6 +2,7 @@
 
 import { useId } from "react";
 import { motion } from "motion/react";
+import { HOP } from "@/lib/motion";
 import { WEEKDAY_SHORT } from "@/lib/date";
 
 type Props = {
@@ -27,7 +28,7 @@ export function WeekdaySelector({ value, onChange }: Props) {
             <motion.span
               layoutId={`wd-${id}`}
               className="absolute inset-0 rounded-xl bg-ink"
-              transition={{ type: "spring", stiffness: 520, damping: 38 }}
+              transition={HOP}
             />
           )}
           <span className={`relative ${value === i ? "text-paper" : "text-ink-soft"}`}>{label}</span>

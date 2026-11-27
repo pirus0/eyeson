@@ -7,6 +7,7 @@ import { fromKey, todayKey } from "@/lib/date";
 import { type Importance } from "@/lib/types";
 import { FIELD_LABEL_CLASS, INPUT_CLASS } from "@/lib/itemMeta";
 import { AnimatePresence, motion } from "motion/react";
+import { SNAP } from "@/lib/motion";
 import { PlusIcon, QuestionIcon, TrashIcon } from "./Icons";
 import { IconButton } from "./IconButton";
 import { ImportanceSelector } from "./ImportanceSelector";
@@ -172,7 +173,7 @@ export function UnscheduledPanel({ onSelectDate, onAdd }: PanelProps) {
           onClick={onAdd}
           aria-label="Ekle"
           whileTap={{ scale: 0.9, rotate: 90 }}
-          transition={{ type: "spring", stiffness: 500, damping: 26 }}
+          transition={SNAP}
           className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-iris text-on-iris shadow-[0_8px_20px_-8px_var(--iris)]"
         >
           <PlusIcon className="h-[22px] w-[22px]" />

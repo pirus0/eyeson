@@ -98,7 +98,7 @@ button {
   background-size: 0% 0.3em;
   -webkit-box-decoration-break: clone;
   box-decoration-break: clone;
-  transition: background-size 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+  transition: background-size 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 .strike-on {
   background-size: 100% 0.3em;

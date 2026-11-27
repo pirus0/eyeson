@@ -2,6 +2,7 @@
 
 import { useId } from "react";
 import { motion } from "motion/react";
+import { HOP } from "@/lib/motion";
 import { IMPORTANCE_LABELS, type Importance } from "@/lib/types";
 import { IMPORTANCE_DOT_CLASS } from "@/lib/itemMeta";
 
@@ -30,7 +31,7 @@ export function ImportanceSelector({ value, onChange }: Props) {
             <motion.span
               layoutId={`imp-${id}`}
               className="absolute inset-0 rounded-xl bg-surface shadow-[0_1px_3px_rgba(0,0,0,0.12)]"
-              transition={{ type: "spring", stiffness: 520, damping: 38 }}
+              transition={HOP}
             />
           )}
           <span className={`relative h-2 w-2 rounded-full ${IMPORTANCE_DOT_CLASS[imp]}`} />

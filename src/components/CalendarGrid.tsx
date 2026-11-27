@@ -2,6 +2,7 @@
 
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, LayoutGroup, animate, motion, useMotionValue } from "motion/react";
+import { HOP, SNAP } from "@/lib/motion";
 import { format } from "date-fns";
 import { tr } from "date-fns/locale";
 import { addMonths, isSameDay, formatMonthTitle, toKey, WEEKDAY_SHORT } from "@/lib/date";
@@ -23,6 +24,7 @@ const EMPTY_OCC: Occurrence[] = [];
 
 /** Horizontal travel (px) that turns a grid drag into a month change. */
 const SWIPE_MONTH_MIN = 56;
+const PEEK_TRANSITION = "height 220ms cubic-bezier(0.2, 0.8, 0.2, 1)";
 
 type Props = {
   monthAnchor: Date;
@@ -137,7 +139,7 @@ const DayCell = memo(function DayCell({
             <motion.span
               layoutId="selected-day"
               className={frameClass}
-              transition={{ type: "spring", stiffness: 520, damping: 36 }}
+              transition={HOP}
             >
               {frame}
             </motion.span>
@@ -242,10 +244,19 @@ export const CalendarGrid = memo(function CalendarGrid({
   // Measured from the rendered preview so 4-, 5- and 6-week months all open
   // to exactly their real height.
   const previewRef = useRef<HTMLDivElement>(null);
+  // The clipping box whose height IS the peek. During a drag it is written
+  // straight to the DOM each frame — no React render per pointermove.
+  const peekBoxRef = useRef<HTMLDivElement>(null);
   const [maxPeek, setMaxPeek] = useState(0);
+  // The preview (a second full month of cells) is only built while it can
+  // be seen — keeping it mounted at height 0 doubled the work of every month
+  // change and day tap.
+  // Stays on through the closing slide and drops once the box has shut.
+  const [previewOn, setPreviewOn] = useState(false);
+  const showPreview = previewOn || peeking || peek > 0;
   useLayoutEffect(() => {
-    if (previewRef.current) setMaxPeek(previewRef.current.scrollHeight);
-  }, [nextMonthDays]);
+    if (showPreview && previewRef.current) setMaxPeek(previewRef.current.scrollHeight);
+  }, [nextMonthDays, showPreview]);
   const peekCommitThreshold = maxPeek * 0.4;
 
   useEffect(() => {
@@ -281,7 +292,10 @@ export const CalendarGrid = memo(function CalendarGrid({
     if (axisRef.current === null) {
       if (Math.max(Math.abs(dx), Math.abs(dy)) < 8) return;
       axisRef.current = Math.abs(dx) > Math.abs(dy) ? "x" : "y";
-      if (axisRef.current === "y") setPeeking(true);
+      if (axisRef.current === "y") {
+        setPeeking(true);
+        setPreviewOn(true);
+      }
     }
     if (axisRef.current === "x") {
       // Rubber-band: the grid follows the finger but lags behind it.
@@ -289,11 +303,15 @@ export const CalendarGrid = memo(function CalendarGrid({
       return;
     }
     pendingPeekRef.current = Math.max(0, Math.min(maxPeek, peekAtStartRef.current + dy));
-    // Coalesce pointermoves into one state update per frame.
+    // Coalesce pointermoves into one DOM write per frame.
     if (rafRef.current === null) {
       rafRef.current = requestAnimationFrame(() => {
         rafRef.current = null;
-        if (pendingPeekRef.current !== null) setPeek(pendingPeekRef.current);
+        const box = peekBoxRef.current;
+        if (box && pendingPeekRef.current !== null) {
+          box.style.transition = "none";
+          box.style.height = `${pendingPeekRef.current}px`;
+        }
       });
     }
   }
@@ -314,9 +332,9 @@ export const CalendarGrid = memo(function CalendarGrid({
       if (Math.abs(dx) > SWIPE_MONTH_MIN) {
         if (dx < 0) onNextMonth();
         else onPrevMonth();
-        animate(swipeX, 0, { type: "spring", stiffness: 380, damping: 36 });
+        animate(swipeX, 0, SNAP);
       } else {
-        animate(swipeX, 0, { type: "spring", stiffness: 500, damping: 34 });
+        animate(swipeX, 0, SNAP);
       }
       return;
     }
@@ -326,7 +344,18 @@ export const CalendarGrid = memo(function CalendarGrid({
       // have held it on a fast flick.
       const finalPeek = pendingPeekRef.current ?? peek;
       pendingPeekRef.current = null;
-      setPeek(finalPeek > peekCommitThreshold ? maxPeek : 0);
+      const target = finalPeek > peekCommitThreshold ? maxPeek : 0;
+      // React may see no change (0 -> 0) and skip the write, so land the
+      // box on its target here; the state keeps later renders in agreement.
+      const box = peekBoxRef.current;
+      if (box) {
+        box.style.transition = PEEK_TRANSITION;
+        box.style.height = `${target}px`;
+      }
+      setPeek(target);
+      // Dragged all the way shut: no height left to animate, so no
+      // transitionend will come to drop the preview.
+      if (target === 0 && finalPeek === 0) setPreviewOn(false);
       return;
     }
 
@@ -376,7 +405,7 @@ export const CalendarGrid = memo(function CalendarGrid({
               initial="enter"
               animate="center"
               exit="exit"
-              transition={{ type: "spring", stiffness: 420, damping: 34 }}
+              transition={SNAP}
               className="absolute inset-0 flex items-baseline gap-2 whitespace-nowrap"
             >
               <span className="font-display text-[28px] leading-9 font-semibold tracking-tight text-ink capitalize">
@@ -424,7 +453,7 @@ export const CalendarGrid = memo(function CalendarGrid({
               initial="enter"
               animate="center"
               exit="exit"
-              transition={{ type: "spring", stiffness: 380, damping: 36 }}
+              transition={SNAP}
             >
               <LayoutGroup id={monthKey}>
                 <div className="grid grid-cols-7">{dayGrid}</div>
@@ -434,18 +463,21 @@ export const CalendarGrid = memo(function CalendarGrid({
         </motion.div>
 
         <div
+          ref={peekBoxRef}
           className="overflow-hidden"
-          style={{
-            height: peek,
-            transition: peeking ? "none" : "height 320ms cubic-bezier(0.2, 0.8, 0.2, 1)",
+          style={{ height: peek, transition: peeking ? "none" : PEEK_TRANSITION }}
+          onTransitionEnd={(e) => {
+            if (e.target === e.currentTarget && peek === 0 && !peeking) setPreviewOn(false);
           }}
         >
-          <div ref={previewRef} data-peek>
-            <p className="pt-3 pb-1 text-center text-[11px] font-semibold tracking-[0.08em] text-ink-faint uppercase">
-              {formatMonthTitle(nextMonthAnchor)}
-            </p>
-            <div className="grid grid-cols-7 opacity-80">{nextMonthGrid}</div>
-          </div>
+          {showPreview && (
+            <div ref={previewRef} data-peek>
+              <p className="pt-3 pb-1 text-center text-[11px] font-semibold tracking-[0.08em] text-ink-faint uppercase">
+                {formatMonthTitle(nextMonthAnchor)}
+              </p>
+              <div className="grid grid-cols-7 opacity-80">{nextMonthGrid}</div>
+            </div>
+          )}
         </div>
 
         <div className="flex justify-center pt-1 pb-1">

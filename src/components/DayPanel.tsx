@@ -4,6 +4,7 @@ import type { Occurrence } from "@/lib/occurrences";
 import { occurrenceAmount } from "@/lib/occurrences";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
+import { FADE, SNAP } from "@/lib/motion";
 import { format } from "date-fns";
 import { tr } from "date-fns/locale";
 import type { AnyItem } from "@/lib/types";
@@ -63,10 +64,10 @@ export function DayPanel({ day, occurrences, onAdd, onEdit }: Props) {
         <AnimatePresence mode="popLayout" initial={false}>
           <motion.div
             key={dayKey}
-            initial={{ opacity: 0, y: 6 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -6 }}
-            transition={{ duration: 0.18 }}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={FADE}
             className="flex min-w-0 items-center gap-3"
           >
             <span className="tabular font-display text-[40px] leading-none font-semibold tracking-tight text-ink">
@@ -89,7 +90,7 @@ export function DayPanel({ day, occurrences, onAdd, onEdit }: Props) {
           onClick={onAdd}
           aria-label="Ekle"
           whileTap={{ scale: 0.9, rotate: 90 }}
-          transition={{ type: "spring", stiffness: 500, damping: 26 }}
+          transition={SNAP}
           className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-iris text-on-iris shadow-[0_8px_20px_-8px_var(--iris)]"
         >
           <PlusIcon className="h-[22px] w-[22px]" />
@@ -104,6 +105,7 @@ export function DayPanel({ day, occurrences, onAdd, onEdit }: Props) {
             // Clipping is only for the height animation — once open, the
             // first row's "Düzenle" bubble may stick out above the box.
             animate={{ opacity: 1, height: "auto", transitionEnd: { overflow: "visible" } }}
+            transition={FADE}
             exit={{ opacity: 0, height: 0, overflow: "hidden" }}
           >
             <div className="mx-1 mb-2 rounded-[22px] bg-iris-soft pt-2.5 pb-1">
@@ -136,6 +138,7 @@ export function DayPanel({ day, occurrences, onAdd, onEdit }: Props) {
             key={`empty-${dayKey}`}
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
+            transition={FADE}
             className="flex flex-col items-center gap-2 px-3 pt-4 pb-6 text-center"
           >
             <EyeMediumIcon className="h-5 w-9 text-ink-faint/30" />

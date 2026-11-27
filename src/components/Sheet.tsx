@@ -1,6 +1,7 @@
 "use client";
 
 import { AnimatePresence, motion, useDragControls, type PanInfo } from "motion/react";
+import { FADE, GLIDE } from "@/lib/motion";
 import { CloseIcon } from "./Icons";
 import { IconButton } from "./IconButton";
 
@@ -15,7 +16,6 @@ type Props = {
   children: React.ReactNode;
 };
 
-const SPRING = { type: "spring", stiffness: 420, damping: 38, mass: 0.9 } as const;
 const DISMISS_OFFSET = 110;
 const DISMISS_VELOCITY = 600;
 
@@ -46,11 +46,11 @@ export function Sheet({
         <div className="fixed inset-0 z-30 flex items-end justify-center">
           <motion.div
             key="scrim"
-            className="absolute inset-0 bg-[var(--scrim)] backdrop-blur-[2px]"
+            className="absolute inset-0 bg-[var(--scrim)]"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.22 }}
+            transition={FADE}
             onClick={onClose}
           />
           <motion.div
@@ -61,8 +61,9 @@ export function Sheet({
             className={`relative flex w-full max-w-md flex-col overflow-hidden rounded-t-[28px] bg-surface shadow-[0_-12px_40px_-12px_rgba(0,0,0,0.25)] ${maxHeightClassName}`}
             initial={{ y: "100%" }}
             animate={{ y: 0 }}
-            exit={{ y: "100%", transition: { duration: 0.24, ease: [0.4, 0, 1, 1] } }}
-            transition={SPRING}
+            exit={{ y: "100%", transition: { duration: 0.18, ease: [0.4, 0, 1, 1] } }}
+            transition={GLIDE}
+            style={{ willChange: "transform" }}
             drag="y"
             dragListener={false}
             dragControls={dragControls}

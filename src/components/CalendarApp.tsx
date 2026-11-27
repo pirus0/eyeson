@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
+import { FADE, SNAP } from "@/lib/motion";
 import { addMonths, isSameDay, monthGrid, toKey } from "@/lib/date";
 import { occurrencesForRange, occurrencesForDay, computeOverdue } from "@/lib/occurrences";
 import { useStore } from "@/lib/store";
@@ -210,14 +211,14 @@ export function CalendarApp() {
         onNextMonth={handleNextMonth}
       />
 
-      <AnimatePresence mode="wait" initial={false}>
+      <AnimatePresence mode="popLayout" initial={false}>
         {activeSheet === "unscheduled" || activeSheet === "add-unscheduled" ? (
           <motion.div
             key="unscheduled"
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 12 }}
-            transition={{ duration: 0.2 }}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={FADE}
           >
             <UnscheduledPanel
               onSelectDate={(date) => {
@@ -231,10 +232,10 @@ export function CalendarApp() {
         ) : (
           <motion.div
             key="day"
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 12 }}
-            transition={{ duration: 0.2 }}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={FADE}
           >
             <DayPanel
               day={selected}
@@ -280,8 +281,12 @@ export function CalendarApp() {
             initial={{ opacity: 0, y: 16, scale: 0.9 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 16, scale: 0.9 }}
-            transition={{ type: "spring", stiffness: 500, damping: 32 }}
-            className="press fixed bottom-[calc(env(safe-area-inset-bottom)+1rem)] left-[max(1rem,calc(50%-14rem+1rem))] z-30 h-11 rounded-full bg-ink px-5 text-[15px] font-semibold text-paper shadow-[0_8px_24px_-10px_rgba(0,0,0,0.45)]"
+            // Tap feedback via motion, not the .press CSS class: a CSS
+            // transform transition here would chase every motion frame and
+            // drag the entrance out.
+            whileTap={{ scale: 0.94 }}
+            transition={SNAP}
+            className="fixed bottom-[calc(env(safe-area-inset-bottom)+1rem)] left-[max(1rem,calc(50%-14rem+1rem))] z-30 h-11 rounded-full bg-ink px-5 text-[15px] font-semibold text-paper shadow-[0_8px_24px_-10px_rgba(0,0,0,0.45)]"
           >
             Bugün
           </motion.button>

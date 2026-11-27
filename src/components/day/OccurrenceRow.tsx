@@ -11,6 +11,7 @@ import {
   useTransform,
   type PanInfo,
 } from "motion/react";
+import { FADE, SNAP } from "@/lib/motion";
 import type { AnyItem } from "@/lib/types";
 import { formatShort, todayKey } from "@/lib/date";
 import { formatAmount, IMPORTANCE_DOT_CLASS, itemTitle, KIND_SHORT } from "@/lib/itemMeta";
@@ -40,8 +41,6 @@ type RowProps = {
   index?: number;
 };
 
-const ROW_SPRING = { type: "spring", stiffness: 500, damping: 40 } as const;
-const SNAP_SPRING = { type: "spring", stiffness: 520, damping: 42 } as const;
 /** Width of a revealed action strip; also the min touch target is well met. */
 const ACTION_WIDTH = 76;
 const LONG_PRESS_MS = 480;
@@ -118,7 +117,7 @@ export const OccurrenceRow = memo(function OccurrenceRow({
   useEffect(() => {
     const target = swipe === "delete" ? ACTION_WIDTH : swipe === "reassign" ? -ACTION_WIDTH : 0;
     // Springs come to rest within ~0.5px of the target; land exactly on it.
-    const controls = animate(x, target, { ...SNAP_SPRING, onComplete: () => x.set(target) });
+    const controls = animate(x, target, { ...SNAP, onComplete: () => x.set(target) });
     return () => controls.stop();
   }, [swipe, x]);
 
@@ -128,7 +127,7 @@ export const OccurrenceRow = memo(function OccurrenceRow({
     else if (pos < -ACTION_WIDTH / 2 && canReassign) onSwipeChange("reassign");
     else {
       onSwipeChange(null);
-      animate(x, 0, { ...SNAP_SPRING, onComplete: () => x.set(0) });
+      animate(x, 0, { ...SNAP, onComplete: () => x.set(0) });
     }
     // Let the click that ends a drag pass by without ticking the row.
     window.setTimeout(() => {
@@ -158,10 +157,12 @@ export const OccurrenceRow = memo(function OccurrenceRow({
       // Overdue rows never reorder (a ticked one just leaves), so they skip
       // layout tracking: with many of them it measured every row on each tick.
       layout={overdue ? false : "position"}
-      initial={{ opacity: 0, y: 8 }}
-      animate={{ opacity: 1, y: 0, transition: { ...ROW_SPRING, delay: Math.min(index * 0.035, 0.25) } }}
-      exit={{ opacity: 0, x: -24, transition: { duration: 0.18 } }}
-      transition={ROW_SPRING}
+      // A day's rows arrive almost together: a short fade with a hair of
+      // stagger, so switching days never feels like waiting for a list.
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1, transition: { ...FADE, delay: Math.min(index * 0.012, 0.06) } }}
+      exit={{ opacity: 0, x: -24, transition: { duration: 0.14 } }}
+      transition={SNAP}
       className="relative"
     >
       <div className="relative overflow-hidden rounded-2xl">
@@ -309,7 +310,7 @@ export const OccurrenceRow = memo(function OccurrenceRow({
             initial={{ opacity: 0, y: 6, scale: 0.96 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 4, scale: 0.96, transition: { duration: 0.12 } }}
-            transition={{ type: "spring", stiffness: 600, damping: 36 }}
+            transition={SNAP}
             className="absolute bottom-full left-1/2 z-20 -mb-1 -translate-x-1/2"
           >
             <button

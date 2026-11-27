@@ -20,14 +20,14 @@ export function CheckCircle({ done, onClick }: { done: boolean; onClick: () => v
             ? { backgroundColor: "var(--ink)", borderColor: "var(--ink)", scale: [1, 1.18, 1] }
             : { backgroundColor: "rgba(0,0,0,0)", borderColor: "var(--ink-faint)", scale: 1 }
         }
-        transition={{ duration: 0.28 }}
+        transition={{ duration: 0.2 }}
       >
         <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="var(--paper)" strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round">
           <motion.path
             d="M5 12.5l4.5 4.5L19 7.5"
             initial={false}
             animate={{ pathLength: done ? 1 : 0, opacity: done ? 1 : 0 }}
-            transition={{ duration: 0.26, delay: done ? 0.06 : 0 }}
+            transition={{ duration: 0.18, delay: done ? 0.03 : 0 }}
           />
         </svg>
       </motion.span>

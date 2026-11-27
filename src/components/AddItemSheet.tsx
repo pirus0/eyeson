@@ -5,6 +5,7 @@ import { addDays, getDate, mondayIndex, toKey } from "@/lib/date";
 import type { AnyItem, Importance } from "@/lib/types";
 import { FIELD_LABEL_CLASS, INPUT_CLASS, type ItemKind } from "@/lib/itemMeta";
 import { AnimatePresence, motion } from "motion/react";
+import { SNAP } from "@/lib/motion";
 import { useStore } from "@/lib/store";
 import { useBodyScrollLock } from "@/lib/useBodyScrollLock";
 import { HorizontalNumberPicker } from "./HorizontalNumberPicker";
@@ -323,7 +324,7 @@ export function AddItemSheet({ defaultDate, onClose, unscheduled = false, editin
                 >
                   <motion.span
                     layout
-                    transition={{ type: "spring", stiffness: 600, damping: 34 }}
+                    transition={SNAP}
                     className="h-[26px] w-[26px] rounded-full bg-surface shadow-[0_1px_3px_rgba(0,0,0,0.25)]"
                   />
                 </button>
