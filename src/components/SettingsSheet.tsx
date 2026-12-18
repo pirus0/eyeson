@@ -3,13 +3,14 @@
 import { useEffect, useState } from "react";
 import { useStore } from "@/lib/store";
 import { useBodyScrollLock } from "@/lib/useBodyScrollLock";
-import { CloudSyncIcon } from "./Icons";
+import { MoreIcon } from "./Icons";
 import { IconButton } from "./IconButton";
 import { Sheet } from "./Sheet";
 import { ImportControls } from "./ImportControls";
 import { shareBackup } from "@/lib/backup";
 import { signOut } from "firebase/auth";
 import { auth } from "@/lib/firebase";
+import { useTheme, type ThemePref } from "@/lib/useTheme";
 import { disablePush, enablePush, pushState, type PushState } from "@/lib/push";
 
 type Props = {
@@ -23,6 +24,7 @@ export function SettingsSheet({ open, onOpenChange }: Props) {
   useBodyScrollLock(open);
   const [push, setPush] = useState<PushState | null>(null);
   const [pushBusy, setPushBusy] = useState(false);
+  const { pref, setPref } = useTheme();
 
   useEffect(() => {
     if (open) void pushState().then(setPush).catch(() => setPush("unsupported"));
@@ -42,11 +44,39 @@ export function SettingsSheet({ open, onOpenChange }: Props) {
 
   return (
     <>
-      <IconButton onClick={() => onOpenChange(true)} ariaLabel="Yedekleme ayarları" className="text-ink">
-        <CloudSyncIcon className="h-[22px] w-[22px]" />
+      <IconButton onClick={() => onOpenChange(true)} ariaLabel="Ayarlar" className="text-ink">
+        <MoreIcon className="h-[22px] w-[22px]" />
       </IconButton>
 
-      <Sheet open={open} onClose={() => onOpenChange(false)} title="Yedekleme">
+      <Sheet open={open} onClose={() => onOpenChange(false)} title="Ayarlar">
+            <div className="mb-6 flex flex-col gap-2">
+              <span className="text-[15px] font-semibold text-ink">Tema</span>
+              <div role="radiogroup" aria-label="Tema" className="flex gap-1 rounded-2xl bg-surface-2 p-1">
+                {(
+                  [
+                    ["system", "Sistem"],
+                    ["light", "Açık"],
+                    ["dark", "Koyu"],
+                  ] as [ThemePref, string][]
+                ).map(([value, label]) => (
+                  <button
+                    key={value}
+                    type="button"
+                    role="radio"
+                    aria-checked={pref === value}
+                    onClick={() => setPref(value)}
+                    className={`press min-h-11 flex-1 rounded-xl text-[14px] font-medium transition-colors ${
+                      pref === value
+                        ? "bg-surface text-ink shadow-[0_1px_2px_rgba(0,0,0,0.12)]"
+                        : "text-ink-soft"
+                    }`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
             <div className="flex flex-col gap-2 pb-6">
               <p className="text-[14px] leading-relaxed text-ink-soft">
                 Kayıtların hesabında saklanır, telefon ve bilgisayarda aynıdır. İstersen

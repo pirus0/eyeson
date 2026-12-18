@@ -7,7 +7,6 @@ import { addMonths, isSameDay, monthGrid, toKey } from "@/lib/date";
 import { occurrencesForRange, occurrencesForDay, computeOverdue } from "@/lib/occurrences";
 import { useStore } from "@/lib/store";
 import { useToday } from "@/lib/useToday";
-import { useTheme } from "@/lib/useTheme";
 import { CalendarGrid } from "./CalendarGrid";
 import { DayPanel } from "./DayPanel";
 import { AddItemSheet } from "./AddItemSheet";
@@ -20,18 +19,23 @@ import { UnscheduledButton, UnscheduledPanel } from "./UnscheduledSheet";
 import { BrandEye } from "./Icons";
 import type { AnyItem } from "@/lib/types";
 
-/** A tap-tap within this window counts as a double-tap — more reliable than
- * the native `dblclick` event, which mobile Safari doesn't always fire
- * consistently for a standalone PWA. */
-const DOUBLE_TAP_MS = 300;
 const BLINK_MS = 240;
+/** The header eye's state: open shows the importance eyes on the calendar,
+ * shut leaves a plain calendar. Kept on the device; starts shut. */
+const EYES_KEY = "eyeson-eyes";
 
 export function CalendarApp() {
   const { data, ready } = useStore();
   const today = useToday();
-  const { toggle: toggleTheme } = useTheme();
   const [blinking, setBlinking] = useState(false);
-  const lastTitleTapRef = useRef(0);
+  const [eyesOpen, setEyesOpen] = useState(false);
+
+  useEffect(() => {
+    try {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      if (window.localStorage.getItem(EYES_KEY) === "1") setEyesOpen(true);
+    } catch {}
+  }, []);
 
   const blink = useCallback(() => {
     setBlinking(true);
@@ -41,6 +45,7 @@ export function CalendarApp() {
   // The header eye blinks on its own every few seconds — irregularly, like
   // a real one — so the mark reads as watching rather than as a static logo.
   useEffect(() => {
+    if (!eyesOpen) return;
     let timer: number;
     const schedule = () => {
       timer = window.setTimeout(() => {
@@ -50,18 +55,17 @@ export function CalendarApp() {
     };
     schedule();
     return () => window.clearTimeout(timer);
-  }, [blink]);
+  }, [blink, eyesOpen]);
 
-  const handleTitleTap = useCallback(() => {
-    const now = Date.now();
-    if (now - lastTitleTapRef.current < DOUBLE_TAP_MS) {
-      lastTitleTapRef.current = 0;
-      toggleTheme();
-      blink();
-    } else {
-      lastTitleTapRef.current = now;
-    }
-  }, [toggleTheme, blink]);
+  const toggleEyes = useCallback(() => {
+    setEyesOpen((open) => {
+      const next = !open;
+      try {
+        window.localStorage.setItem(EYES_KEY, next ? "1" : "0");
+      } catch {}
+      return next;
+    });
+  }, []);
   // Month plus which way the last change went, kept in one state so the
   // grid always slides the matching direction.
   const [month, setMonth] = useState({ anchor: today, direction: 1 });
@@ -166,12 +170,17 @@ export function CalendarApp() {
   return (
     <div className="mx-auto flex min-h-svh w-full max-w-md flex-col px-3 pt-[calc(env(safe-area-inset-top)+0.75rem)] pb-[calc(env(safe-area-inset-bottom)+1.5rem)]">
       <header className="flex items-center justify-between px-2 pb-3">
-        <h1
-          onClick={handleTitleTap}
-          className="flex select-none items-center gap-2.5 font-display text-[26px] font-bold tracking-tight text-ink"
-        >
-          <BrandEye className="h-6 w-10" blinking={blinking} />
-          Eyes On
+        <h1 className="font-display text-[26px] font-bold tracking-tight text-ink">
+          <button
+            type="button"
+            onClick={toggleEyes}
+            aria-pressed={eyesOpen}
+            aria-label={eyesOpen ? "Önemlileri gizle" : "Önemlileri göster"}
+            className="flex min-h-11 select-none items-center gap-2.5"
+          >
+            <BrandEye className="h-6 w-10" blinking={blinking} open={eyesOpen} />
+            Eyes On
+          </button>
         </h1>
         <div className="flex items-center gap-0.5 rounded-full bg-surface p-1 shadow-[0_1px_0_var(--line)]">
           <UnscheduledButton
@@ -206,6 +215,7 @@ export function CalendarApp() {
         selected={selected}
         today={today}
         occurrencesByDay={occurrencesByDay}
+        showEyes={eyesOpen}
         onSelect={handleSelectDay}
         onPrevMonth={handlePrevMonth}
         onNextMonth={handleNextMonth}

@@ -86,14 +86,48 @@ export function TrashIcon({ className }: IconProps) {
 }
 
 /** Header mark — the app icon's almond eye with its rust pupil. The lid
- * group is what blinks (scaleY), so it's wrapped separately from the svg. */
-export function BrandEye({ className, blinking = false }: IconProps & { blinking?: boolean }) {
+ * group is what blinks (scaleY), so it's wrapped separately from the svg.
+ * `open={false}` squeezes the almond shut and shows a lashed closed lid. */
+export function BrandEye({
+  className,
+  blinking = false,
+  open = true,
+}: IconProps & { blinking?: boolean; open?: boolean }) {
   return (
     <svg viewBox="0 0 40 24" className={className} aria-hidden>
-      <g className={blinking ? "eye-blink" : undefined} style={{ transformBox: "fill-box" }}>
-        <path d="M1.5 12C9 2 31 2 38.5 12 31 22 9 22 1.5 12Z" fill="var(--ink)" />
-        <circle cx="20" cy="12" r="5.2" fill="var(--iris)" />
+      <g
+        style={{
+          transformBox: "fill-box",
+          transformOrigin: "50% 50%",
+          transform: open ? "scaleY(1)" : "scaleY(0.08)",
+          opacity: open ? 1 : 0,
+          transition: "transform 180ms ease-out, opacity 120ms ease-out",
+        }}
+      >
+        <g className={blinking ? "eye-blink" : undefined} style={{ transformBox: "fill-box" }}>
+          <path d="M1.5 12C9 2 31 2 38.5 12 31 22 9 22 1.5 12Z" fill="var(--ink)" />
+          <circle cx="20" cy="12" r="5.2" fill="var(--iris)" />
+        </g>
       </g>
+      <path
+        d="M2.5 10.5C10 18.5 30 18.5 37.5 10.5M11 16.3l-1.8 3.6M20 17.1v4M29 16.3l1.8 3.6"
+        fill="none"
+        stroke="var(--ink)"
+        strokeWidth="2.4"
+        strokeLinecap="round"
+        style={{ opacity: open ? 0 : 1, transition: "opacity 160ms ease-out" }}
+      />
+    </svg>
+  );
+}
+
+/** Three horizontal dots — the settings menu trigger. */
+export function MoreIcon({ className }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} fill="currentColor" aria-hidden>
+      <circle cx="5.5" cy="12" r="1.9" />
+      <circle cx="12" cy="12" r="1.9" />
+      <circle cx="18.5" cy="12" r="1.9" />
     </svg>
   );
 }
@@ -197,11 +231,3 @@ export function QuestionIcon({ className }: IconProps) {
   );
 }
 
-export function CloudSyncIcon({ className }: IconProps) {
-  return (
-    <svg viewBox="0 0 24 24" className={className} {...base}>
-      <path d="M7 17.5a4 4 0 0 1-.4-7.98A5.5 5.5 0 0 1 17.4 8.6a4.2 4.2 0 0 1-.4 8.9H7Z" />
-      <path d="M12 10.5v5.5M9.6 13.8 12 16.2l2.4-2.4" />
-    </svg>
-  );
-}

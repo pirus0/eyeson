@@ -1,30 +1,40 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { applyTheme, getStoredTheme, getSystemTheme, storeTheme, type Theme } from "./theme";
+import { applyTheme, clearStoredTheme, getStoredTheme, getSystemTheme, storeTheme, type Theme } from "./theme";
 
-/** Current theme plus a toggle — the single source both the (now removed)
- * standalone theme button and the "Eyes On" double-tap gesture drive. */
+export type ThemePref = Theme | "system";
+
+/** The theme choice set from the settings menu: an explicit light/dark, or
+ * "system", which follows the device and keeps following it live. */
 export function useTheme() {
-  const [theme, setTheme] = useState<Theme | null>(null);
+  const [pref, setPrefState] = useState<ThemePref | null>(null);
 
   useEffect(() => {
-    const current =
-      (document.documentElement.dataset.theme as Theme | undefined) ??
-      getStoredTheme() ??
-      getSystemTheme();
+    let stored: Theme | null = null;
+    try {
+      stored = getStoredTheme();
+    } catch {}
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    setTheme(current);
+    setPrefState(stored ?? "system");
   }, []);
 
-  const toggle = useCallback(() => {
-    setTheme((current) => {
-      const next: Theme = current === "dark" ? "light" : "dark";
-      applyTheme(next);
-      storeTheme(next);
-      return next;
-    });
+  useEffect(() => {
+    if (pref !== "system") return;
+    const mq = window.matchMedia("(prefers-color-scheme: dark)");
+    const onChange = () => applyTheme(getSystemTheme());
+    mq.addEventListener("change", onChange);
+    return () => mq.removeEventListener("change", onChange);
+  }, [pref]);
+
+  const setPref = useCallback((next: ThemePref) => {
+    setPrefState(next);
+    try {
+      if (next === "system") clearStoredTheme();
+      else storeTheme(next);
+    } catch {}
+    applyTheme(next === "system" ? getSystemTheme() : next);
   }, []);
 
-  return { theme, toggle };
+  return { pref, setPref };
 }

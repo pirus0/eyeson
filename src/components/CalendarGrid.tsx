@@ -38,6 +38,8 @@ type Props = {
   selected: Date;
   today: Date;
   occurrencesByDay: Map<string, Occurrence[]>;
+  /** Off = a plain calendar: no importance eyes on any day. */
+  showEyes: boolean;
   onSelect: (date: Date) => void;
   onPrevMonth: () => void;
   onNextMonth: () => void;
@@ -172,7 +174,8 @@ function useDayCells(
   today: Date,
   selected: Date,
   occurrencesByDay: Map<string, Occurrence[]>,
-  sharedPill: boolean
+  sharedPill: boolean,
+  showEyes: boolean
 ) {
   return useMemo(
     () =>
@@ -182,7 +185,7 @@ function useDayCells(
           <DayCell
             key={key}
             day={day}
-            occ={occurrencesByDay.get(key) ?? EMPTY_OCC}
+            occ={showEyes ? (occurrencesByDay.get(key) ?? EMPTY_OCC) : EMPTY_OCC}
             inMonth={day.getMonth() === month}
             isToday={isSameDay(day, today)}
             isSelected={isSameDay(day, selected)}
@@ -190,7 +193,7 @@ function useDayCells(
           />
         );
       }),
-    [days, month, today, selected, occurrencesByDay, sharedPill]
+    [days, month, today, selected, occurrencesByDay, sharedPill, showEyes]
   );
 }
 
@@ -208,6 +211,7 @@ export const CalendarGrid = memo(function CalendarGrid({
   selected,
   today,
   occurrencesByDay,
+  showEyes,
   onSelect,
   onPrevMonth,
   onNextMonth,
@@ -384,8 +388,8 @@ export const CalendarGrid = memo(function CalendarGrid({
     [dayByKey, onSelect]
   );
 
-  const dayGrid = useDayCells(days, currentMonth, today, selected, occurrencesByDay, true);
-  const nextMonthGrid = useDayCells(nextMonthDays, nextMonth, today, selected, occurrencesByDay, false);
+  const dayGrid = useDayCells(days, currentMonth, today, selected, occurrencesByDay, true, showEyes);
+  const nextMonthGrid = useDayCells(nextMonthDays, nextMonth, today, selected, occurrencesByDay, false, showEyes);
 
   const [monthName, year] = formatMonthTitle(monthAnchor).split(" ");
 

@@ -22,3 +22,7 @@ export function applyTheme(theme: Theme): void {
 export function storeTheme(theme: Theme): void {
   window.localStorage.setItem(STORAGE_KEY, theme);
 }
+
+export function clearStoredTheme(): void {
+  window.localStorage.removeItem(STORAGE_KEY);
+}
